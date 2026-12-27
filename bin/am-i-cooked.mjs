@@ -29,8 +29,8 @@ const commands = {
     const { settings, replaced } = install();
     show(loadConfig().config);
     console.log(`\nInstalled in ${settings}. Claude Code picks it up within a few seconds.`);
-    if (replaced) console.log("Your previous status line is saved. `npx github:myselfshravan/am-i-cooked uninstall` brings it back.");
-    console.log(`To customise it, create ${configPath()} (see \`npx github:myselfshravan/am-i-cooked config\`).`);
+    if (replaced) console.log("Your previous status line is saved. `npx @shravanrevanna/am-i-cooked uninstall` brings it back.");
+    console.log(`To customise it, create ${configPath()} (see \`npx @shravanrevanna/am-i-cooked config\`).`);
   },
   uninstall() {
     const { result } = uninstall();
@@ -53,15 +53,15 @@ const commands = {
   help() {
     console.log(`am-i-cooked: a Claude Code status line that tells you whether you'll run out
 
-  npx github:myselfshravan/am-i-cooked init         install it (keeps a copy of your current status line)
-  npx github:myselfshravan/am-i-cooked uninstall    remove it and bring the old one back
-  npx github:myselfshravan/am-i-cooked demo         preview it  [--theme ${Object.keys(themes).join("|")}]
-  npx github:myselfshravan/am-i-cooked themes       see every theme
-  npx github:myselfshravan/am-i-cooked config       print the settings you can change`);
+  npx @shravanrevanna/am-i-cooked init         install it (keeps a copy of your current status line)
+  npx @shravanrevanna/am-i-cooked uninstall    remove it and bring the old one back
+  npx @shravanrevanna/am-i-cooked demo         preview it  [--theme ${Object.keys(themes).join("|")}]
+  npx @shravanrevanna/am-i-cooked themes       see every theme
+  npx @shravanrevanna/am-i-cooked config       print the settings you can change`);
   },
 };
 
 try {
-  if (!Object.hasOwn(commands, command)) throw new Error(`Unknown command "${command}". Try: npx github:myselfshravan/am-i-cooked help`);
+  if (!Object.hasOwn(commands, command)) throw new Error(`Unknown command "${command}". Try: npx @shravanrevanna/am-i-cooked help`);
   commands[command]();
 } catch (e) { console.error(e.message); process.exitCode = 1; }

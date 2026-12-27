@@ -7,12 +7,12 @@ Most show a percentage and leave you to do the maths. This one does the maths.
 ![am-i-cooked in three sessions: not cooked, getting cooked, and cooked](https://raw.githubusercontent.com/myselfshravan/am-i-cooked/main/assets/demo.svg)
 
 ```sh
-npx github:myselfshravan/am-i-cooked init
+npx @shravanrevanna/am-i-cooked init
 ```
 
 That's it. No dependencies, no API key, no network calls. Needs Node 18.17 or newer.
 
-Just want a look first? `npx github:myselfshravan/am-i-cooked demo` changes nothing.
+Just want a look first? `npx @shravanrevanna/am-i-cooked demo` changes nothing.
 
 ## What it tells you
 
@@ -67,10 +67,10 @@ Changes show up on the next refresh. A typo shows a message in the status line a
 ## Uninstall
 
 ```sh
-npx github:myselfshravan/am-i-cooked uninstall
+npx @shravanrevanna/am-i-cooked uninstall
 ```
 
-This puts back whatever status line you had before. To update, run `npx github:myselfshravan/am-i-cooked init`.
+This puts back whatever status line you had before. To update, run `npx @shravanrevanna/am-i-cooked@latest init`.
 
 ## Hacking on it
 

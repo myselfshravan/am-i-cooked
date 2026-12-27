@@ -1,5 +1,5 @@
 {
-  "name": "am-i-cooked",
+  "name": "@shravanrevanna/am-i-cooked",
   "version": "0.1.0",
   "description": "Are you cooked? A Claude Code status line that tells you whether you'll run out before your limit resets.",
   "type": "module",
@@ -16,6 +16,7 @@
   "keywords": ["claude", "claude-code", "statusline", "status-line", "rate-limit", "usage", "tokens", "terminal", "cli"],
   "author": "Shravan (https://github.com/myselfshravan)",
   "license": "MIT",
+  "publishConfig": { "access": "public" },
   "repository": { "type": "git", "url": "git+https://github.com/myselfshravan/am-i-cooked.git" },
   "bugs": "https://github.com/myselfshravan/am-i-cooked/issues",
   "homepage": "https://github.com/myselfshravan/am-i-cooked#readme"
