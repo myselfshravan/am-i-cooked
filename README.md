@@ -19,7 +19,7 @@ Just want a look first? `npx @shravanrevanna/am-i-cooked demo` changes nothing.
 - **Whether you'll make it.** `runs out in ~1h19m` appears only when your pace so far would hit the limit before the reset.
 - **When it resets, in real time.** `resets Sun 7:30pm` when it's days away, `resets 7:30pm (4h22m)` today, `resets in 22m` at the end.
 - **When to compact.** `/compact soon` at 70% context, `/compact now` at 85%.
-- **When the prompt cache is about to go cold**, and how many tokens your next message will reload if it has.
+- **How long your prompt cache stays warm.** `cache 41m left` counts down, turns yellow near the end, then says how many tokens your next message will reload.
 - **What the session really used.** Total, written and cached tokens, subagents included.
 - **Whether subagents are still working** in the background.
 

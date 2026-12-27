@@ -101,6 +101,19 @@ test("bars line up and the model comes first", () => {
   assert.equal(rows[1].indexOf("%"), rows[2].indexOf("%"));
 });
 
+test("cache timer counts down, warns, then says what a reload costs", () => {
+  const show = (prompt_cache, size = 158000) => plain({ prompt_cache, context_window: { used_percentage: 40, total_input_tokens: size } },
+    { now: sunday, facts: { git: null, session: null, limits: {} }, env: { COLUMNS: 120 } }).split("\n")[1];
+  const warm = (left, ttl) => show({ warm: true, ttl, expires_at: sunday + left });
+  assert.match(warm(2500, "1h"), / {2}cache 41m left$/);
+  assert.match(warm(200, "1h"), /cache expires in 3m$/);
+  assert.match(warm(200, "5m"), /cache 3m left$/);
+  assert.match(warm(40, "5m"), /cache expires in 40s$/);
+  assert.match(warm(-5, "1h"), /cache expired, next msg reloads 158k$/);
+  assert.match(show({ warm: false, expires_at: null }, 9000), /cache expired$/);
+  assert.doesNotMatch(show(undefined), /cache/);
+});
+
 test("missing and odd data never throws", () => {
   const env = sandbox();
   for (const d of [{}, null, [], "x", { model: null, context_window: { used_percentage: null }, rate_limits: null, prompt_cache: {}, cost: null },

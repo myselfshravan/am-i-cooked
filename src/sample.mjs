@@ -6,13 +6,13 @@ export function samples(now = Date.now() / 1000) {
   return {
     calm: {
       title: "Not cooked",
-      d: { ...base, context_window: { used_percentage: 23, total_input_tokens: 230000 } },
+      d: { ...base, context_window: { used_percentage: 23, total_input_tokens: 230000 }, prompt_cache: { warm: true, ttl: "1h", expires_at: now + 2500 } },
       facts: { git, session: { all: 4.3 * M, out: 53000, hit: 4 * M, working: 0, bytes: 1, read: 1 },
         limits: { seven_day: { used_percentage: 38, resets_at: now + 3 * 86400 }, five_hour: { used_percentage: 20, resets_at: now + 7300 } } },
     },
     busy: {
       title: "Getting cooked",
-      d: { ...base, context_window: { used_percentage: 74, total_input_tokens: 740000 }, pr: { number: 128, review_state: "approved" } },
+      d: { ...base, context_window: { used_percentage: 74, total_input_tokens: 740000 }, pr: { number: 128, review_state: "approved" }, prompt_cache: { warm: true, ttl: "1h", expires_at: now + 3500 } },
       facts: { git: { ...git, branch: "feat/warp-drive", ahead: 2, staged: 3, changed: 5, untracked: 1 },
         session: { all: 48.2 * M, out: 312000, hit: 45.1 * M, working: 3, bytes: 1, read: 1 },
         limits: { seven_day: { used_percentage: 64, resets_at: now + 3.4 * 86400 }, five_hour: { used_percentage: 68, resets_at: now + 7900 } } },

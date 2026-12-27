@@ -67,13 +67,17 @@ export const segments = {
     ];
   },
 
-  // Silent while the cache is comfortably warm, or too small to matter.
-  cache: ({ d, now, paint }) => {
+  // Time left before the prompt cache goes cold, then what the next message will cost.
+  cache: ({ d, now, paint, dim }) => {
     const c = d.prompt_cache, left = (num(c?.expires_at) ?? 0) - now;
-    const size = num(c?.recache_tokens_if_cold) ?? num(d.context_window?.total_input_tokens) ?? 0;
-    if (!c || size < 30000) return [];
-    if (!c.warm || left <= 0) return [{ p: 6, j: 1, t: paint("accent", `cache expired, next msg reloads ${tokens(size)}`) }];
-    return left < 600 ? [{ p: 6, j: 1, t: paint("watch", `cache expires ${duration(left)}`) }] : [];
+    if (!c) return [];
+    if (c.warm && left > 0) {
+      const soon = left < (c.ttl === "5m" ? 60 : 600);
+      return [{ p: soon ? 6 : 4, j: 1, t: soon ? paint("watch", `cache expires in ${duration(left)}`) : dim(`cache ${duration(left)} left`) }];
+    }
+    const size = num(c.recache_tokens_if_cold) ?? num(d.context_window?.total_input_tokens) ?? 0;
+    return [size < 30000 ? { p: 4, j: 1, t: dim("cache expired") }
+      : { p: 6, j: 1, t: paint("accent", `cache expired, next msg reloads ${tokens(size)}`) }];
   },
 
   tokens: ({ session: s, paint, dim }) => {
