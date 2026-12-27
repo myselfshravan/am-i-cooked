@@ -58,6 +58,23 @@ test("saved limits fill gaps and roll over after a reset", () => {
   assert.equal(mergeLimits({}, sunday + 3 * WEEK, cache).seven_day, undefined);
 });
 
+test("a window the plan doesn't have is never borrowed", () => {
+  const cache = store(sandbox()), five_hour = { used_percentage: 30, resets_at: sunday + 2 * H }, seven_day = { used_percentage: 50, resets_at: sunday + D };
+  mergeLimits({ five_hour }, sunday, cache);
+  assert.deepEqual(mergeLimits({ seven_day }, sunday, cache), { seven_day });
+  assert.deepEqual(mergeLimits(undefined, sunday, cache), { five_hour, seven_day }, "a session with no limits yet still borrows");
+});
+
+test("a quiet session shows the newest figure for the same window only", () => {
+  const cache = store(sandbox()), week = (used, resets_at = sunday) => ({ seven_day: { used_percentage: used, resets_at } });
+  const used = (own, now) => mergeLimits(own, now, cache).seven_day.used_percentage;
+  assert.equal(used(week(53), sunday - H), 53);
+  assert.equal(used(week(34), sunday - H), 53);
+  assert.equal(used(week(34, sunday + 1), sunday - H), 53, "a second of drift is the same window");
+  assert.equal(used(week(55), sunday - H), 55);
+  assert.equal(used(week(2, sunday + WEEK), sunday + H), 2, "last week's figure does not carry over");
+});
+
 test("git status is parsed", () => {
   const g = parseStatus("# branch.oid abcdef1234\n# branch.head main\n# branch.ab +2 -1\n1 M. x\n1 .M y\n1 MM z\n? new\nu UU c\n");
   assert.deepEqual(g, { branch: "main", ahead: 2, behind: 1, staged: 2, changed: 2, untracked: 1, conflicts: 1 });

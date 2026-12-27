@@ -1,6 +1,6 @@
 {
   "name": "@shravanrevanna/am-i-cooked",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Are you cooked? A Claude Code status line that tells you whether you'll run out before your limit resets.",
   "type": "module",
   "bin": {
