@@ -12,7 +12,7 @@ export const tokens = (n) => {
 };
 
 export const bytes = (n) =>
-  n >= 1e9 ? (n / 1e9).toFixed(1) + "GB" : n >= 1e6 ? Math.round(n / 1e6) + "MB" : Math.ceil(n / 1e3) + "KB";
+  n >= 1e9 ? (n / 1e9).toFixed(1) + "GB" : n >= 1e6 ? (n / 1e6).toFixed(n < 9.95e6 ? 1 : 0) + "MB" : Math.ceil(n / 1e3) + "KB";
 
 /**
  * How many tokens "100% context" means. Claude Code measures the percentage against the

@@ -119,11 +119,12 @@ test("context shows used/limit, or just used when the limit is unknown", () => {
   assert.match(show(5, 20000), / 5% {2}\[20k\]$/);
 });
 
-test("a huge chat shows its size, and nothing nags about compacting", () => {
+test("the chat's size on disk is shown, and nothing nags about compacting", () => {
   const { d, facts } = samples(sunday).cooked;
   const show = (bytes) => plain(d, { now: sunday, facts: { ...facts, session: { ...facts.session, bytes, read: bytes } }, env: { COLUMNS: 140 } });
   assert.match(show(246e6), /cached {2}246MB on disk/);
-  assert.doesNotMatch(show(199e6), /on disk/);
+  assert.match(show(7.1e6), /cached {2}7\.1MB on disk/);
+  assert.match(show(1.12e9), /cached {2}1\.1GB on disk/);
   assert.doesNotMatch(show(246e6), /\/compact/);
 });
 

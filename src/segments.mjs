@@ -94,6 +94,6 @@ export const segments = {
 
   agents: ({ session: s, paint }) => (s?.working ? [{ p: 8, t: paint("accent", `${s.working} agent${s.working === 1 ? "" : "s"} working`) }] : []),
 
-  // Space this chat's saved history takes up. Only worth a mention once it is big.
-  log: ({ session: s, dim }) => (s?.bytes >= 200e6 ? [{ p: 3, j: 1, t: dim(`${bytes(s.bytes)} on disk`) }] : []),
+  // Space this chat's saved history takes up, subagents included.
+  log: ({ session: s, paint, dim }) => (s?.bytes ? [{ p: 3, j: 1, t: paint("text", bytes(s.bytes)) + dim(" on disk") }] : []),
 };

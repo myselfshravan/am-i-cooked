@@ -22,7 +22,7 @@ Just want a look first? `npx @shravanrevanna/am-i-cooked demo` changes nothing.
 - **How long your prompt cache stays warm.** `cache 41m left` counts down, turns yellow near the end, then says how many tokens your next message will reload.
 - **What the session really used.** Total, written and cached tokens, subagents included.
 - **Whether subagents are still working** in the background.
-- **When a chat gets huge.** `246MB on disk` is the size of its saved history, shown from 200MB.
+- **How big the chat is on your disk.** `7.1MB on disk` is its saved history, subagents included.
 
 Colour means something: green is fine, yellow and orange mean watch it, red means act. Warnings stay hidden until they matter. In a narrow window the bars shrink first, then the least important details go.
 
