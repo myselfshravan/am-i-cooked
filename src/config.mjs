@@ -13,7 +13,7 @@ export const defaults = {
     ["model", "folder", "git", "pr", "agent", "cost", "vim"],
     ["week", "fiveHour"],
     ["context", "cache"],
-    ["tokens", "agents", "log"],
+    ["tokens", "log", "agents"],
   ],
 };
 const choices = { bar: ["line", "block", "dots", "ascii"], clock: ["12h", "24h"], color: ["auto", "truecolor", "256", "none"], theme: Object.keys(themes) };

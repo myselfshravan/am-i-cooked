@@ -65,7 +65,6 @@ export const segments = {
     const role = p >= 85 ? "act" : p >= 70 ? "warn" : p >= 50 ? "watch" : "ok";
     return [
       { p: 8, t: `${ctx.dim(label("context"))} ${ctx.bar(p, role)} ${ctx.strong(role, percent(p).padStart(3))}${size}` },
-      { p: 7, j: 1, t: p >= 85 ? ctx.strong("act", "/compact now") : p >= 70 ? ctx.paint("warn", "/compact soon") : "" },
     ];
   },
 
@@ -95,5 +94,6 @@ export const segments = {
 
   agents: ({ session: s, paint }) => (s?.working ? [{ p: 8, t: paint("accent", `${s.working} agent${s.working === 1 ? "" : "s"} working`) }] : []),
 
-  log: ({ session: s, paint }) => (s?.bytes >= 200e6 ? [{ p: 5, t: paint("watch", `log is ${bytes(s.bytes)}`) }] : []),
+  // Space this chat's saved history takes up. Only worth a mention once it is big.
+  log: ({ session: s, dim }) => (s?.bytes >= 200e6 ? [{ p: 3, j: 1, t: dim(`${bytes(s.bytes)} on disk`) }] : []),
 };

@@ -119,6 +119,14 @@ test("context shows used/limit, or just used when the limit is unknown", () => {
   assert.match(show(5, 20000), / 5% {2}\[20k\]$/);
 });
 
+test("a huge chat shows its size, and nothing nags about compacting", () => {
+  const { d, facts } = samples(sunday).cooked;
+  const show = (bytes) => plain(d, { now: sunday, facts: { ...facts, session: { ...facts.session, bytes, read: bytes } }, env: { COLUMNS: 140 } });
+  assert.match(show(246e6), /cached {2}246MB on disk/);
+  assert.doesNotMatch(show(199e6), /on disk/);
+  assert.doesNotMatch(show(246e6), /\/compact/);
+});
+
 test("cache timer counts down, warns, then says what a reload costs", () => {
   const show = (prompt_cache, size = 158000) => plain({ prompt_cache, context_window: { used_percentage: 40, total_input_tokens: size } },
     { now: sunday, facts: { git: null, session: null, limits: {} }, env: { COLUMNS: 120 } }).split("\n")[1];
