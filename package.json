@@ -1,0 +1,22 @@
+{
+  "name": "am-i-cooked",
+  "version": "0.1.0",
+  "description": "Are you cooked? A Claude Code status line that tells you whether you'll run out before your limit resets.",
+  "type": "module",
+  "bin": { "am-i-cooked": "bin/am-i-cooked.mjs" },
+  "exports": "./src/render.mjs",
+  "files": ["bin", "src"],
+  "engines": { "node": ">=18.17" },
+  "scripts": {
+    "test": "node --test",
+    "demo": "node bin/am-i-cooked.mjs demo",
+    "shots": "node scripts/shots.mjs",
+    "prepublishOnly": "node --test"
+  },
+  "keywords": ["claude", "claude-code", "statusline", "status-line", "rate-limit", "usage", "tokens", "terminal", "cli"],
+  "author": "Shravan (https://github.com/myselfshravan)",
+  "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/myselfshravan/am-i-cooked.git" },
+  "bugs": "https://github.com/myselfshravan/am-i-cooked/issues",
+  "homepage": "https://github.com/myselfshravan/am-i-cooked#readme"
+}

@@ -1,0 +1,87 @@
+# am-i-cooked 🍳
+
+**Your Claude Code status line should answer one question: are you going to run out before the reset?**
+
+Most show a percentage and leave you to do the maths. This one does the maths.
+
+![am-i-cooked in three sessions: not cooked, getting cooked, and cooked](https://raw.githubusercontent.com/myselfshravan/am-i-cooked/main/assets/demo.svg)
+
+```sh
+npx github:myselfshravan/am-i-cooked init
+```
+
+That's it. No dependencies, no API key, no network calls. Needs Node 18.17 or newer.
+
+Just want a look first? `npx github:myselfshravan/am-i-cooked demo` changes nothing.
+
+## What it tells you
+
+- **Whether you'll make it.** `runs out in ~1h19m` appears only when your pace so far would hit the limit before the reset.
+- **When it resets, in real time.** `resets Sun 7:30pm` when it's days away, `resets 7:30pm (4h22m)` today, `resets in 22m` at the end.
+- **When to compact.** `/compact soon` at 70% context, `/compact now` at 85%.
+- **When the prompt cache is about to go cold**, and how many tokens your next message will reload if it has.
+- **What the session really used.** Total, written and cached tokens, subagents included.
+- **Whether subagents are still working** in the background.
+
+Colour means something: green is fine, yellow and orange mean watch it, red means act. Warnings stay hidden until they matter. In a narrow window the bars shrink first, then the least important details go.
+
+Git counts: `+` staged, `~` changed, `?` untracked, `!` conflicts, `↑` to push, `↓` to pull.
+
+## Make it yours
+
+Create `~/.claude/am-i-cooked.json` with only what you want to change:
+
+```json
+{
+  "theme": "ocean",
+  "clock": "24h",
+  "bar": "block",
+  "rows": [
+    ["model", "folder", "git"],
+    ["week", "fiveHour"],
+    ["context", "cache"]
+  ]
+}
+```
+
+| Setting | Options |
+|---|---|
+| `theme` | `neon`, `ember`, `ocean`, `mono`, `light` |
+| `bar` | `line`, `block`, `dots`, `ascii` |
+| `clock` | `12h`, `24h` |
+| `color` | `auto`, `truecolor`, `256`, `none` |
+| `rows` | any order of `model` `folder` `git` `pr` `agent` `cost` `vim` `week` `fiveHour` `context` `cache` `tokens` `agents` `log` |
+
+Changes show up on the next refresh. A typo shows a message in the status line and never breaks it.
+
+![The five themes](https://raw.githubusercontent.com/myselfshravan/am-i-cooked/main/assets/themes.svg)
+
+## Good to know
+
+- **Limits need a Claude subscription.** Claude Code only reports them for subscription plans. On an API key you get an estimated session cost instead.
+- **The forecast is a straight line** from your average pace in the current window. It can't know you're about to take a lunch break.
+- **Total tokens climb fast**, because every step re-reads the conversation. Most of that is cached, which is much cheaper.
+- **Right after a weekly reset** it shows 0% and assumes the next reset is 7 days later, until Claude replies once.
+- **Everything stays on your machine.** It reads Claude Code's status data, your local session logs and `git status`. Small caches live in `~/.claude/am-i-cooked`.
+
+## Uninstall
+
+```sh
+npx github:myselfshravan/am-i-cooked uninstall
+```
+
+This puts back whatever status line you had before. To update, run `npx github:myselfshravan/am-i-cooked init`.
+
+## Hacking on it
+
+There is no build step. Clone it, then `node bin/am-i-cooked.mjs init` installs your copy.
+
+```sh
+npm test         # everything, including install and uninstall in a sandbox
+npm run demo     # preview your changes
+npm run shots    # redraw the README images from real output
+```
+
+Each piece of the line is one small function in [`src/segments.mjs`](src/segments.mjs) that returns its text and a priority. Add a function there and its name works in `rows`. Themes are in [`src/themes.mjs`](src/themes.mjs).
+
+MIT © [Shravan](https://github.com/myselfshravan)

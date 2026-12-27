@@ -1,0 +1,170 @@
+import assert from "node:assert/strict";
+import { execFileSync, spawnSync } from "node:child_process";
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { after, test } from "node:test";
+import { strip, width } from "../src/ansi.mjs";
+import { defaults, resolve } from "../src/config.mjs";
+import { duration, resetText, tokens } from "../src/format.mjs";
+import { parseStatus } from "../src/git.mjs";
+import { forecast, mergeLimits, WEEK } from "../src/limits.mjs";
+import { render } from "../src/render.mjs";
+import { samples } from "../src/sample.mjs";
+import { sessionStats } from "../src/session.mjs";
+import { store } from "../src/store.mjs";
+import { themes } from "../src/themes.mjs";
+
+const cli = fileURLToPath(new URL("../bin/am-i-cooked.mjs", import.meta.url));
+const root = mkdtempSync(join(tmpdir(), "am-i-cooked test ")); // the space is deliberate
+after(() => rmSync(root, { recursive: true, force: true }));
+let n = 0;
+const sandbox = () => { const dir = join(root, String(n++)); mkdirSync(dir); return { ...process.env, CLAUDE_CONFIG_DIR: dir, COLUMNS: "100", COLORTERM: "truecolor", NO_COLOR: "" }; };
+const at = (...a) => new Date(...a).getTime() / 1000;
+const sunday = at(2026, 11, 27, 19, 30);
+const H = 3600, D = 86400;
+const plain = (d, o) => strip(render(d, o));
+
+test("numbers and durations stay short", () => {
+  assert.deepEqual([950, 44000, 999600, 4.3e6, 4e6, 1.24e9].map(tokens), ["950", "44k", "1M", "4.3M", "4M", "1.2B"]);
+  assert.deepEqual([45, 22 * 60, 4 * H + 5 * 60, 21 * H + 60, 2 * D, 3 * D + 4 * H].map(duration), ["45s", "22m", "4h05m", "21h", "2d", "3d4h"]);
+});
+
+test("reset text adapts to how far off it is", () => {
+  assert.equal(resetText(sunday, sunday - 3 * D), "resets Sun 7:30pm");
+  assert.equal(resetText(sunday, sunday - 4 * H), "resets 7:30pm (4h)");
+  assert.equal(resetText(sunday, sunday - 22 * 60), "resets in 22m");
+  assert.equal(resetText(sunday + WEEK, sunday + 60), "resets next Sun 7:30pm");
+  assert.equal(resetText(at(2026, 11, 28, 0, 0), at(2026, 11, 27, 20, 0)), "resets 12am (4h)");
+  assert.equal(resetText(sunday, sunday - 4 * H, "24h"), "resets 19:30 (4h)");
+});
+
+test("forecast warns only when the limit runs out before the reset", () => {
+  const w = (used, elapsed) => forecast({ used_percentage: used, resets_at: sunday + WEEK - elapsed }, WEEK, sunday);
+  assert.equal(w(30, 3.5 * D).runsOut, null);
+  assert.equal(Math.round(w(60, 3 * D).runsOut / D), 2);
+  assert.equal(w(20, 0.1 * D).runsOut, null, "too early to judge");
+  assert.equal(w(100, 3 * D).level, "act");
+  assert.equal(forecast({}, WEEK, sunday), null);
+});
+
+test("saved limits fill gaps and roll over after a reset", () => {
+  const cache = store(sandbox());
+  mergeLimits({ seven_day: { used_percentage: 48, resets_at: sunday } }, sunday - H, cache);
+  assert.equal(mergeLimits(undefined, sunday - 60, cache).seven_day.used_percentage, 48);
+  assert.deepEqual(mergeLimits({}, sunday + 60, cache).seven_day, { used_percentage: 0, resets_at: sunday + WEEK });
+  assert.equal(mergeLimits({ seven_day: { used_percentage: 2, resets_at: sunday + WEEK } }, sunday + H, cache).seven_day.used_percentage, 2);
+  assert.equal(mergeLimits({}, sunday + 3 * WEEK, cache).seven_day, undefined);
+});
+
+test("git status is parsed", () => {
+  const g = parseStatus("# branch.oid abcdef1234\n# branch.head main\n# branch.ab +2 -1\n1 M. x\n1 .M y\n1 MM z\n? new\nu UU c\n");
+  assert.deepEqual(g, { branch: "main", ahead: 2, behind: 1, staged: 2, changed: 2, untracked: 1, conflicts: 1 });
+  assert.equal(parseStatus("# branch.oid abcdef1234\n# branch.head (detached)\n").branch, "@abcdef1");
+});
+
+const reply = (id, out, hit = 100) => JSON.stringify({ type: "assistant", message: { id, model: "m", usage: { input_tokens: 1, output_tokens: out, cache_creation_input_tokens: 10, cache_read_input_tokens: hit } } }) + "\n";
+
+test("session tokens: repeated lines, subagents, appends, partial lines, rewrites", () => {
+  const env = sandbox(), cache = store(env), log = join(env.CLAUDE_CONFIG_DIR, "s.jsonl"), now = Date.now() / 1000;
+  const get = () => { const { all, out, hit, working } = sessionStats(log, now, cache); return { all, out, hit, working }; };
+  writeFileSync(log, reply("a", 5) + reply("a", 20) + '{"type":"user"}\nnot json "usage" "assistant"\n');
+  assert.deepEqual(get(), { all: 131, out: 20, hit: 100, working: 0 });
+  const next = reply("b", 7);
+  appendFileSync(log, next.slice(0, 30));
+  assert.equal(get().out, 20, "a half-written line waits");
+  appendFileSync(log, next.slice(30));
+  assert.equal(get().out, 27);
+  mkdirSync(join(env.CLAUDE_CONFIG_DIR, "s", "subagents"), { recursive: true });
+  writeFileSync(join(env.CLAUDE_CONFIG_DIR, "s", "subagents", "x.jsonl"), reply("c", 3));
+  assert.deepEqual(get(), { all: 131 + 118 + 114, out: 30, hit: 300, working: 1 });
+  writeFileSync(log, reply("z", 1));
+  assert.equal(get().out, 4, "a rewritten log is recounted");
+  assert.equal(sessionStats("/nope/x.jsonl", now, cache), null);
+});
+
+test("every width fits, in every theme and bar style", () => {
+  for (const s of Object.values(samples(sunday)))
+    for (let columns = 40; columns <= 200; columns += 3)
+      for (const bar of ["line", "ascii"])
+        for (const row of render(s.d, { now: sunday, facts: s.facts, config: { ...defaults, bar }, env: { COLUMNS: columns, COLORTERM: "truecolor" } }).split("\n"))
+          assert.ok(width(row) <= columns - 4, `${columns}: ${strip(row)}`);
+  for (const theme of Object.keys(themes)) assert.doesNotThrow(() => render(samples().busy.d, { config: { ...defaults, theme }, facts: samples().busy.facts }));
+});
+
+test("bars line up and the model comes first", () => {
+  const { d, facts } = samples(sunday).busy;
+  const rows = plain(d, { now: sunday, facts, env: { COLUMNS: 120 } }).split("\n");
+  assert.match(rows[0], /^Opus 5\.6 high {4}rocketship {2}feat\/warp-drive/);
+  assert.equal(rows[1].indexOf("="), rows[2].indexOf("="));
+  assert.equal(rows[1].indexOf("%"), rows[2].indexOf("%"));
+});
+
+test("missing and odd data never throws", () => {
+  const env = sandbox();
+  for (const d of [{}, null, [], "x", { model: null, context_window: { used_percentage: null }, rate_limits: null, prompt_cache: {}, cost: null },
+    { workspace: { current_dir: 5 }, model: { display_name: 7 }, transcript_path: 9, rate_limits: { five_hour: {} } }])
+    assert.ok(plain(d, { env }).length > 0);
+});
+
+test("names cannot inject terminal codes", () => {
+  const out = render({ cwd: "/x/a\x1b]0;pwned\x07b", model: { display_name: "M\x1b[2J" } }, { env: sandbox(), facts: { git: { branch: "x\x1b[31m" }, session: null, limits: {} } });
+  assert.doesNotMatch(out, /\x1b\]|\x1b\[2J|\x1b\[31m|\x07/);
+});
+
+test("colour follows the terminal", () => {
+  const { d, facts } = samples().calm;
+  assert.doesNotMatch(render(d, { facts, env: { NO_COLOR: "1" } }), /\x1b/);
+  assert.match(render(d, { facts, env: {} }), /38;5;/);
+  assert.match(render(d, { facts, env: { COLORTERM: "truecolor" } }), /38;2;/);
+});
+
+test("config: valid settings apply, bad ones are reported", () => {
+  const ok = resolve({ theme: "ocean", rows: [["week"], ["model"]] });
+  assert.deepEqual([ok.config.theme, ok.config.rows, ok.problems], ["ocean", [["week"], ["model"]], []]);
+  assert.equal(resolve({ theme: "nope" }).config.theme, "neon");
+  assert.match(resolve({ rows: [["wat", "model"]] }).problems[0], /unknown segment "wat"/);
+  assert.match(resolve({ theme: "constructor" }).problems[0], /theme must be/);
+  assert.equal(resolve([]).problems.length, 1);
+});
+
+const run = (env, ...args) => execFileSync(process.execPath, [cli, ...args], { env, encoding: "utf8", input: "" });
+
+test("install and uninstall round-trip, even run twice", () => {
+  const env = sandbox(), file = join(env.CLAUDE_CONFIG_DIR, "settings.json");
+  const before = { model: "opus", statusLine: { type: "command", command: "old thing" }, env: { A: "1" } };
+  writeFileSync(file, JSON.stringify(before));
+  run(env, "init"); run(env, "init");
+  const s = JSON.parse(readFileSync(file, "utf8"));
+  assert.equal(s.model, "opus");
+  const out = spawnSync(s.statusLine.command, { shell: true, env, input: '{"model":{"display_name":"Opus"}}', encoding: "utf8" });
+  assert.match(strip(out.stdout), /^Opus/, out.stderr);
+  run(env, "uninstall");
+  assert.deepEqual(JSON.parse(readFileSync(file, "utf8")), before);
+  assert.ok(!existsSync(join(env.CLAUDE_CONFIG_DIR, "am-i-cooked", "app")));
+});
+
+test("install works with no settings, and refuses broken ones", () => {
+  const fresh = sandbox(), file = join(fresh.CLAUDE_CONFIG_DIR, "settings.json");
+  run(fresh, "init"); run(fresh, "uninstall");
+  assert.deepEqual(JSON.parse(readFileSync(file, "utf8")), {});
+  writeFileSync(file, "{ nope");
+  const r = spawnSync(process.execPath, [cli, "init"], { env: fresh, encoding: "utf8" });
+  assert.equal(r.status, 1);
+  assert.equal(readFileSync(file, "utf8"), "{ nope");
+});
+
+test("uninstall leaves someone else's status line alone", () => {
+  const env = sandbox(), file = join(env.CLAUDE_CONFIG_DIR, "settings.json");
+  run(env, "init");
+  writeFileSync(file, '{"statusLine":{"type":"command","command":"theirs"}}');
+  run(env, "uninstall");
+  assert.equal(JSON.parse(readFileSync(file, "utf8")).statusLine.command, "theirs");
+});
+
+test("render always exits 0 with output", () => {
+  const r = spawnSync(process.execPath, [cli, "render"], { env: sandbox(), input: "garbage", encoding: "utf8" });
+  assert.equal(r.status, 0);
+  assert.match(r.stdout, /^am-i-cooked: /);
+});
