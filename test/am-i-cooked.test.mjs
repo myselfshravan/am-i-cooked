@@ -124,6 +124,8 @@ test("the chat's size on disk is shown, and nothing nags about compacting", () =
   const show = (bytes) => plain(d, { now: sunday, facts: { ...facts, session: { ...facts.session, bytes, read: bytes } }, env: { COLUMNS: 140 } });
   assert.match(show(246e6), /cached {2}246MB on disk/);
   assert.match(show(7.1e6), /cached {2}7\.1MB on disk/);
+  const { d: b, facts: f } = samples(sunday).busy; // its week row is too long here, which must not hide this
+  assert.match(plain(b, { now: sunday, facts: f, env: { COLUMNS: 100 } }), /43MB on disk/);
   assert.match(show(1.12e9), /cached {2}1\.1GB on disk/);
   assert.doesNotMatch(show(246e6), /\/compact/);
 });
