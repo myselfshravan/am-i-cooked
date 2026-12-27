@@ -104,12 +104,19 @@ test("bars line up and the model comes first", () => {
 test("context limit is worked out from the rounded percentage", () => {
   const of = (used, pct, size = 1e6) => contextLimit(used, pct, size);
   // Real numbers from Claude Code sessions on a 1M model with the default auto-compact window.
-  for (const [used, pct] of [[235264, 59], [318596, 80], [109952, 27], [232000, 58]]) assert.deepEqual(of(used, pct), { tokens: 400000, exact: false });
-  assert.deepEqual(of(111086, 11), { tokens: 1e6, exact: true }, "measured against the full window");
-  assert.deepEqual(of(50000, 25, 200000), { tokens: 200000, exact: true });
+  for (const [used, pct] of [[235264, 59], [318596, 80], [109952, 27], [232000, 58]]) assert.equal(of(used, pct), 400000);
+  assert.equal(of(111086, 11), 1e6, "measured against the full window");
+  assert.equal(of(50000, 25, 200000), 200000);
   assert.equal(of(20000, 5), null, "too early to tell");
   assert.equal(of(0, 0), null);
   assert.equal(of(null, 40), null);
+});
+
+test("context shows used/limit, or just used when the limit is unknown", () => {
+  const show = (pct, used) => plain({ context_window: { used_percentage: pct, total_input_tokens: used, context_window_size: 1e6 } },
+    { now: sunday, facts: { git: null, session: null, limits: {} }, env: { COLUMNS: 120 } }).split("\n")[1];
+  assert.match(show(61, 246000), / 61% {2}\[246k\/400k\]$/);
+  assert.match(show(5, 20000), / 5% {2}\[20k\]$/);
 });
 
 test("cache timer counts down, warns, then says what a reload costs", () => {

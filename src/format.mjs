@@ -21,12 +21,12 @@ export const bytes = (n) =>
  */
 export function contextLimit(used, pct, size) {
   if (!used || pct == null) return null;
-  if (size && Math.abs((used * 100) / size - pct) <= 1) return { tokens: size, exact: true };
+  if (size && Math.abs((used * 100) / size - pct) <= 1) return size;
   if (pct < 10 || pct >= 100) return null;
   const low = (used * 100) / (pct + 0.5), high = (used * 100) / (pct - 0.5);
   for (const step of [1e5, 5e4, 25e3, 1e4, 5e3, 1e3]) {
     const n = Math.ceil(low / step) * step;
-    if (n <= high) return { tokens: n, exact: false };
+    if (n <= high) return n;
   }
   return null;
 }
