@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { after, test } from "node:test";
 import { strip, width } from "../src/ansi.mjs";
 import { defaults, resolve } from "../src/config.mjs";
-import { duration, resetText, tokens } from "../src/format.mjs";
+import { contextLimit, duration, resetText, tokens } from "../src/format.mjs";
 import { parseStatus } from "../src/git.mjs";
 import { forecast, mergeLimits, WEEK } from "../src/limits.mjs";
 import { render } from "../src/render.mjs";
@@ -99,6 +99,17 @@ test("bars line up and the model comes first", () => {
   assert.match(rows[0], /^Opus 5\.6 high {4}rocketship {2}feat\/warp-drive/);
   assert.equal(rows[1].indexOf("="), rows[2].indexOf("="));
   assert.equal(rows[1].indexOf("%"), rows[2].indexOf("%"));
+});
+
+test("context limit is worked out from the rounded percentage", () => {
+  const of = (used, pct, size = 1e6) => contextLimit(used, pct, size);
+  // Real numbers from Claude Code sessions on a 1M model with the default auto-compact window.
+  for (const [used, pct] of [[235264, 59], [318596, 80], [109952, 27], [232000, 58]]) assert.deepEqual(of(used, pct), { tokens: 400000, exact: false });
+  assert.deepEqual(of(111086, 11), { tokens: 1e6, exact: true }, "measured against the full window");
+  assert.deepEqual(of(50000, 25, 200000), { tokens: 200000, exact: true });
+  assert.equal(of(20000, 5), null, "too early to tell");
+  assert.equal(of(0, 0), null);
+  assert.equal(of(null, 40), null);
 });
 
 test("cache timer counts down, warns, then says what a reload costs", () => {

@@ -1,6 +1,6 @@
 import { basename } from "node:path";
 import { homedir } from "node:os";
-import { bytes, clean, clip, duration, num, resetText, tokens } from "./format.mjs";
+import { bytes, clean, clip, contextLimit, duration, num, resetText, tokens } from "./format.mjs";
 import { FIVE_HOURS, WEEK, forecast } from "./limits.mjs";
 
 // Each segment takes the context and returns parts: { p: priority, t: text, j: joined }.
@@ -60,9 +60,11 @@ export const segments = {
   context: (ctx) => {
     const p = num(ctx.d.context_window?.used_percentage), used = num(ctx.d.context_window?.total_input_tokens);
     if (p == null) return [];
+    const limit = contextLimit(used, p, num(ctx.d.context_window.context_window_size));
+    const size = used ? ctx.dim(`  ${tokens(used)} ${limit ? `of ${limit.exact ? "" : "~"}${tokens(limit.tokens)}` : "used"}`) : "";
     const role = p >= 85 ? "act" : p >= 70 ? "warn" : p >= 50 ? "watch" : "ok";
     return [
-      { p: 8, t: `${ctx.dim(label("context"))} ${ctx.bar(p, role)} ${ctx.strong(role, percent(p).padStart(3))}${used ? ctx.dim(`  ${tokens(used)} used`) : ""}` },
+      { p: 8, t: `${ctx.dim(label("context"))} ${ctx.bar(p, role)} ${ctx.strong(role, percent(p).padStart(3))}${size}` },
       { p: 7, j: 1, t: p >= 85 ? ctx.strong("act", "/compact now") : p >= 70 ? ctx.paint("warn", "/compact soon") : "" },
     ];
   },

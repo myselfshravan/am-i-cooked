@@ -56,6 +56,22 @@ Changes show up on the next refresh. A typo shows a message in the status line a
 
 ![The five themes](https://raw.githubusercontent.com/myselfshravan/am-i-cooked/main/assets/themes.svg)
 
+## Why does it say 58% when I've only used 232k of a 1M model?
+
+Because Claude Code measures the percentage against the point where it will **auto-compact** your conversation, not against the model's full window. It has done this since v2.1.336.
+
+On current 1M models that point is 400k by default, so 232k is 58%, not 23%. To make that visible, the line shows `232k of ~400k`.
+
+| You want to | Do this in Claude Code |
+|---|---|
+| See your current setting | `/autocompact` |
+| Use the whole 1M window | `/autocompact 1M` |
+| Pick your own point | `/autocompact 500k` |
+
+A bigger window isn't free. Every step re-reads the whole conversation, so long sessions use up your limits faster.
+
+The `~` is there because Claude Code reports the percentage but not the limit behind it, so this works it out from the two numbers it does give. If the percentage matches the model's full window, you see that instead, without the `~`. More in the Claude Code docs: [status line](https://code.claude.com/docs/en/statusline), [context and auto-compact](https://code.claude.com/docs/en/model-config).
+
 ## Good to know
 
 - **Limits need a Claude subscription.** Claude Code only reports them for subscription plans. On an API key you get an estimated session cost instead.

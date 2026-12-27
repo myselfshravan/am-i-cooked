@@ -14,6 +14,23 @@ export const tokens = (n) => {
 export const bytes = (n) =>
   n >= 1e9 ? (n / 1e9).toFixed(1) + "GB" : n >= 1e6 ? Math.round(n / 1e6) + "MB" : Math.ceil(n / 1e3) + "KB";
 
+/**
+ * How many tokens "100% context" means. Claude Code measures the percentage against the
+ * auto-compact window, which it does not report, so work it out: the percentage is rounded,
+ * so take the roundest number that would produce it. Null when there is too little to go on.
+ */
+export function contextLimit(used, pct, size) {
+  if (!used || pct == null) return null;
+  if (size && Math.abs((used * 100) / size - pct) <= 1) return { tokens: size, exact: true };
+  if (pct < 10 || pct >= 100) return null;
+  const low = (used * 100) / (pct + 0.5), high = (used * 100) / (pct - 0.5);
+  for (const step of [1e5, 5e4, 25e3, 1e4, 5e3, 1e3]) {
+    const n = Math.ceil(low / step) * step;
+    if (n <= high) return { tokens: n, exact: false };
+  }
+  return null;
+}
+
 /** 45s, 22m, 4h22m, 21h, 3d4h */
 export const duration = (s) => {
   s = Math.max(0, Math.floor(s));
