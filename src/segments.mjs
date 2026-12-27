@@ -62,7 +62,7 @@ export const segments = {
     if (p == null) return [];
     const role = p >= 85 ? "act" : p >= 70 ? "warn" : p >= 50 ? "watch" : "ok";
     return [
-      { p: 8, t: `${ctx.dim(label("context"))} ${ctx.bar(p, role)} ${ctx.strong(role, percent(p).padStart(3))}${used ? ctx.dim("  " + tokens(used)) : ""}` },
+      { p: 8, t: `${ctx.dim(label("context"))} ${ctx.bar(p, role)} ${ctx.strong(role, percent(p).padStart(3))}${used ? ctx.dim(`  ${tokens(used)} used`) : ""}` },
       { p: 7, j: 1, t: p >= 85 ? ctx.strong("act", "/compact now") : p >= 70 ? ctx.paint("warn", "/compact soon") : "" },
     ];
   },
