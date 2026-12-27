@@ -18,12 +18,15 @@ export function parseStatus(out) {
 /** Branch and change counts for a folder, or null outside a repo. Cached for 5 seconds. */
 export function gitStatus(cwd, now, cache) {
   const c = cache.load("git", cwd);
-  if (c && now - c.t < 5 && now >= c.t) return c.g;
-  let g = null;
+  if (c && now - c.t < (c.ttl ?? 5) && now >= c.t) return c.g;
+  let g = null, ttl = 5;
   try {
     g = parseStatus(execFileSync("git", ["--no-optional-locks", "-C", cwd, "status", "--porcelain=v2", "--branch"],
-      { encoding: "utf8", timeout: 800, stdio: ["ignore", "pipe", "ignore"], maxBuffer: 8e6, windowsHide: true }));
-  } catch {}
-  cache.save("git", cwd, { t: now, g });
+      { encoding: "utf8", timeout: 800, stdio: ["ignore", "pipe", "ignore"], maxBuffer: 64e6, windowsHide: true }));
+  } catch (e) {
+    // Too big to check quickly: keep the last answer and ask less often.
+    if (e?.code === "ETIMEDOUT") { g = c?.g ?? null; ttl = 60; }
+  }
+  cache.save("git", cwd, { t: now, g, ttl });
   return g;
 }

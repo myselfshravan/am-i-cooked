@@ -6,14 +6,16 @@ const logsIn = (dir) => {
 };
 const info = (f) => { try { const s = statSync(f); return { size: s.size, at: s.mtimeMs / 1000 }; } catch { return { size: 0, at: 0 }; } };
 
+const count = (v) => (Number.isFinite(v) && v > 0 ? v : 0);
+
 function countLine(line, f) {
   if (!line.includes('"usage"') || !line.includes('"assistant"')) return;
   let d;
   try { d = JSON.parse(line); } catch { return; }
   const m = d.message, u = m?.usage;
   if (d.type !== "assistant" || !u || m.model === "<synthetic>") return;
-  const out = u.output_tokens || 0, hit = u.cache_read_input_tokens || 0;
-  const all = out + hit + (u.input_tokens || 0) + (u.cache_creation_input_tokens || 0);
+  const out = count(u.output_tokens), hit = count(u.cache_read_input_tokens);
+  const all = out + hit + count(u.input_tokens) + count(u.cache_creation_input_tokens);
   // One reply spans several log lines that repeat its usage: count only the change.
   const i = f.seen.findIndex((x) => x[0] === m.id);
   const old = i < 0 ? [m.id, 0, 0, 0] : f.seen.splice(i, 1)[0];

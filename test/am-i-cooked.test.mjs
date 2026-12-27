@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { after, test } from "node:test";
 import { strip, width } from "../src/ansi.mjs";
 import { defaults, resolve } from "../src/config.mjs";
-import { contextLimit, duration, resetText, tokens } from "../src/format.mjs";
+import { contextLimit, duration, percent, resetText, tokens } from "../src/format.mjs";
 import { parseStatus } from "../src/git.mjs";
 import { forecast, mergeLimits, WEEK } from "../src/limits.mjs";
 import { render } from "../src/render.mjs";
@@ -160,6 +160,24 @@ test("cache timer counts down, warns, then says what a reload costs", () => {
   assert.doesNotMatch(show(undefined), /cache/);
 });
 
+test("one long row does not cost the others their details", () => {
+  const { d, facts } = samples(sunday).busy;
+  const minor = { ...defaults, rows: [["week", "fiveHour"], ["fiveHour"]] };
+  const rows = plain(d, { now: sunday, facts, config: minor, env: { COLUMNS: 90 } }).split("\n");
+  assert.doesNotMatch(rows[0], /resets 9:/);
+  assert.match(rows[1], /resets 9:\d\dpm/);
+});
+
+test("long names are cut, never overflow", () => {
+  for (const columns of [24, 40, 60]) for (const display_name of ["m".repeat(90), "日本語".repeat(20)])
+    for (const row of render({ model: { display_name } }, { facts: { limits: {} }, env: { COLUMNS: columns, COLORTERM: "truecolor" } }).split("\n"))
+      assert.ok(width(row) <= columns - 4, strip(row));
+});
+
+test("100% only ever means the limit is hit", () => {
+  assert.deepEqual([99.6, 100, 104, -5, 0.4].map(percent), ["99%", "100%", "104%", "0%", "0%"]);
+});
+
 test("missing and odd data never throws", () => {
   const env = sandbox();
   for (const d of [{}, null, [], "x", { model: null, context_window: { used_percentage: null }, rate_limits: null, prompt_cache: {}, cost: null },
@@ -168,8 +186,8 @@ test("missing and odd data never throws", () => {
 });
 
 test("names cannot inject terminal codes", () => {
-  const out = render({ cwd: "/x/a\x1b]0;pwned\x07b", model: { display_name: "M\x1b[2J" } }, { env: sandbox(), facts: { git: { branch: "x\x1b[31m" }, session: null, limits: {} } });
-  assert.doesNotMatch(out, /\x1b\]|\x1b\[2J|\x1b\[31m|\x07/);
+  const out = render({ cwd: "/x/a\x1b]0;pwned\x07b", model: { display_name: "M\x1b[2J" } }, { env: sandbox(), facts: { git: { branch: "x\x1b[31m\u202e" }, session: null, limits: {} } });
+  assert.doesNotMatch(out, /\x1b\]|\x1b\[2J|\x1b\[31m|\x07|\u202e/);
 });
 
 test("colour follows the terminal", () => {
@@ -185,6 +203,8 @@ test("config: valid settings apply, bad ones are reported", () => {
   assert.equal(resolve({ theme: "nope" }).config.theme, "neon");
   assert.match(resolve({ rows: [["wat", "model"]] }).problems[0], /unknown segment "wat"/);
   assert.match(resolve({ theme: "constructor" }).problems[0], /theme must be/);
+  assert.match(resolve({ constructor: 1 }).problems[0], /unknown setting "constructor"/);
+  assert.match(resolve({ rows: [] }).problems[0], /rows is empty/);
   assert.equal(resolve([]).problems.length, 1);
 });
 
@@ -202,6 +222,26 @@ test("install and uninstall round-trip, even run twice", () => {
   run(env, "uninstall");
   assert.deepEqual(JSON.parse(readFileSync(file, "utf8")), before);
   assert.ok(!existsSync(join(env.CLAUDE_CONFIG_DIR, "am-i-cooked", "app")));
+});
+
+test("install copes with symlinks, permissions, a BOM, and running from the installed copy", { skip: process.platform === "win32" }, () => {
+  const env = sandbox(), file = join(env.CLAUDE_CONFIG_DIR, "settings.json"), real = join(env.CLAUDE_CONFIG_DIR, "dotfiles.json");
+  writeFileSync(real, "\uFEFF" + '{"model":"opus"}', { mode: 0o600 });
+  symlinkSync(real, file);
+  run(env, "init");
+  execFileSync(process.execPath, [join(env.CLAUDE_CONFIG_DIR, "am-i-cooked", "app", "bin", "am-i-cooked.mjs"), "init"], { env });
+  assert.ok(lstatSync(file).isSymbolicLink());
+  assert.equal(statSync(real).mode & 0o777, 0o600);
+  assert.equal(JSON.parse(readFileSync(real, "utf8")).model, "opus");
+  run(env, "uninstall");
+  assert.deepEqual(JSON.parse(readFileSync(real, "utf8")), { model: "opus" });
+});
+
+test("command line options work in any order", () => {
+  const env = sandbox();
+  assert.equal(run(env, "--theme", "ember", "demo"), run(env, "demo", "--theme", "ember"));
+  assert.equal(spawnSync(process.execPath, [cli, "demo", "--theme"], { env }).status, 1);
+  assert.doesNotMatch(run({ ...env, NO_COLOR: "1" }, "demo"), /\x1b/);
 });
 
 test("install works with no settings, and refuses broken ones", () => {

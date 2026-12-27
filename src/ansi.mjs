@@ -38,3 +38,18 @@ const ZERO = /[\p{Mark}\u200b-\u200d\ufe0e\ufe0f]/u;
 export const strip = (s) => s.replace(ANSI, "");
 /** Terminal columns a string takes up. */
 export const width = (s) => [...strip(s)].reduce((n, ch) => n + (ZERO.test(ch) ? 0 : WIDE.test(ch) ? 2 : 1), 0);
+
+/** Cut a coloured string to `max` columns, keeping its colour codes intact. */
+export function truncate(s, max) {
+  if (width(s) <= max) return s;
+  let out = "", used = 0;
+  for (const piece of s.split(/(\x1b\[[0-9;]*m)/)) {
+    if (piece.startsWith("\x1b")) { out += piece; continue; }
+    for (const ch of piece) {
+      if (used + width(ch) > max - 1) return out + "…" + (s.includes("\x1b") ? RESET : "");
+      out += ch;
+      used += width(ch);
+    }
+  }
+  return out;
+}

@@ -30,8 +30,9 @@ export function resolve(raw) {
       if (!Array.isArray(v) || !v.every(Array.isArray)) { problems.push("rows must be a list of lists"); continue; }
       const bad = v.flat().filter((n) => !Object.hasOwn(segments, n));
       if (bad.length) problems.push(`unknown segment "${bad[0]}"`);
+      if (!v.flat().length) { problems.push("rows is empty"); continue; }
       config.rows = v.map((r) => r.filter((n) => Object.hasOwn(segments, n)));
-    } else if (k in choices) {
+    } else if (Object.hasOwn(choices, k)) {
       if (choices[k].includes(v)) config[k] = v;
       else problems.push(`${k} must be one of ${choices[k].join(", ")}`);
     } else problems.push(`unknown setting "${k}"`);
@@ -42,5 +43,5 @@ export function resolve(raw) {
 export function loadConfig(env = process.env) {
   let text;
   try { text = readFileSync(configPath(env), "utf8"); } catch { return { config: defaults, problems: [] }; }
-  try { return resolve(JSON.parse(text)); } catch { return { config: defaults, problems: ["am-i-cooked.json is not valid JSON"] }; }
+  try { return resolve(JSON.parse(text.replace(/^\uFEFF/, ""))); } catch { return { config: defaults, problems: ["am-i-cooked.json is not valid JSON"] }; }
 }

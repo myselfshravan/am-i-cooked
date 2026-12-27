@@ -1,9 +1,12 @@
 export const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
-/** Drop control characters, so a branch or folder name can't inject terminal codes. */
-export const clean = (s) => String(s ?? "").replace(/[\x00-\x1f\x7f-\x9f]/g, "");
+/** Drop control and text-direction characters, so a branch or folder name can't inject terminal codes. */
+export const clean = (s) => String(s ?? "").replace(/[\x00-\x1f\x7f-\x9f\u200e\u200f\u2028-\u202e\u2066-\u2069]/g, "");
 
 export const clip = (s, n) => ([...s].length > n ? [...s].slice(0, n - 1).join("") + "…" : s);
+
+/** Never rounds up to 100%, because that means the limit is hit. */
+export const percent = (p) => `${p < 100 ? Math.min(99, Math.max(0, Math.round(p))) : Math.round(p)}%`;
 
 /** 950, 44k, 4.3M, 1.2B */
 export const tokens = (n) => {

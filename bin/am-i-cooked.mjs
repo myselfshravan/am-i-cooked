@@ -8,12 +8,13 @@ import { segments } from "../src/segments.mjs";
 import { themes } from "../src/themes.mjs";
 
 const args = process.argv.slice(2);
-const flag = (name) => { const i = args.indexOf(`--${name}`); return i < 0 ? undefined : args[i + 1]; };
+const at = args.indexOf("--theme");
+const theme = at < 0 ? undefined : args.splice(at, 2)[1] ?? "";
 const env = { ...process.env, COLUMNS: process.env.COLUMNS || String(process.stdout.columns || 100) };
-const command = args.find((a) => !a.startsWith("-")) ?? (args.includes("--version") || args.includes("-v") ? "version" : process.stdin.isTTY || args.length ? "help" : "render");
+const command = args.find((a) => !a.startsWith("-")) ?? (args.includes("--version") || args.includes("-v") ? "version" : process.stdin.isTTY || process.argv.length > 2 ? "help" : "render");
 
 const show = (config) => {
-  for (const s of Object.values(samples())) console.log(`\n\x1b[2m${s.title}\x1b[0m\n${render(s.d, { config, env, facts: s.facts })}`);
+  for (const s of Object.values(samples())) console.log(`\n${s.title}\n${render(s.d, { config, env, facts: s.facts })}`);
 };
 
 const commands = {
@@ -37,8 +38,8 @@ const commands = {
     console.log({ restored: "Removed. Your previous status line is back.", removed: "Removed.", "not-installed": "am-i-cooked was not your current status line, so settings.json was left alone." }[result]);
   },
   demo() {
-    const theme = flag("theme"), { config } = loadConfig();
-    if (theme && !Object.hasOwn(themes, theme)) throw new Error(`No theme called "${theme}". Try: ${Object.keys(themes).join(", ")}`);
+    const { config } = loadConfig();
+    if (theme !== undefined && !Object.hasOwn(themes, theme)) throw new Error(`No theme called "${theme}". Try: ${Object.keys(themes).join(", ")}`);
     show({ ...config, theme: theme ?? config.theme });
   },
   themes() {

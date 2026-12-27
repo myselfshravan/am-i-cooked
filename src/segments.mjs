@@ -1,6 +1,6 @@
 import { basename } from "node:path";
 import { homedir } from "node:os";
-import { bytes, clean, clip, contextLimit, duration, num, resetText, tokens } from "./format.mjs";
+import { bytes, clean, clip, contextLimit, duration, num, percent, resetText, tokens } from "./format.mjs";
 import { FIVE_HOURS, WEEK, forecast } from "./limits.mjs";
 
 // Each segment takes the context and returns parts: { p: priority, t: text, j: joined }.
@@ -10,7 +10,6 @@ import { FIVE_HOURS, WEEK, forecast } from "./limits.mjs";
 //      paint/dim/strong/gradient, bar, git, session, limits, config
 
 const label = (s) => s.padEnd(7); // so bars in different rows line up
-const percent = (p) => `${Math.round(p)}%`;
 
 function limitParts(ctx, name, window, span, [base, hint, reset], big) {
   const f = forecast(window, span, ctx.now);
